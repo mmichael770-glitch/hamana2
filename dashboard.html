@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hamana Gold SA — Tableau de bord DG</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background: #f0f4f8; padding: 20px; }
+        .header { background: linear-gradient(135deg, #1a3a5c, #2a6a8e); color: white; padding: 25px 30px; border-radius: 12px; margin-bottom: 25px; }
+        .header h1 { font-size: 26px; }
+        .header p { opacity: 0.8; margin-top: 5px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .kpi { background: white; padding: 18px 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-left: 4px solid #2a6a8e; }
+        .kpi .value { font-size: 28px; font-weight: 700; color: #1a3a5c; }
+        .kpi .label { font-size: 13px; color: #666; margin-top: 4px; }
+        .kpi .sub { font-size: 12px; color: #999; }
+        .kpi.critical { border-left-color: #dc3545; }
+        .kpi.success { border-left-color: #28a745; }
+        .kpi.warning { border-left-color: #ffc107; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
+        .card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .card h3 { font-size: 15px; color: #1a3a5c; margin-bottom: 15px; border-bottom: 2px solid #f0f4f8; padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { text-align: left; padding: 8px 6px; background: #f8f9fa; font-weight: 600; color: #1a3a5c; border-bottom: 2px solid #e0e0e0; }
+        td { padding: 7px 6px; border-bottom: 1px solid #eee; }
+        .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge.red { background: #fce4e4; color: #dc3545; }
+        .badge.green { background: #e4f7e4; color: #28a745; }
+        .badge.orange { background: #fff3e0; color: #e67e22; }
+        .badge.blue { background: #e3f0ff; color: #2a6a8e; }
+        .progress-bar { height: 8px; background: #e9ecef; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+        .progress-bar .fill { height: 100%; border-radius: 4px; }
+        .fill.green { background: #28a745; }
+        .fill.orange { background: #e67e22; }
+        .fill.red { background: #dc3545; }
+        .chart-container { height: 220px; }
+        .full-width { grid-column: 1 / -1; }
+        @media (max-width: 768px) { .row { grid-template-columns: 1fr; } }
+        .note { font-size: 11px; color: #999; margin-top: 12px; border-top: 1px solid #eee; padding-top: 12px; }
+        .status-indicator { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+        .status-indicator.green { background: #28a745; }
+        .status-indicator.red { background: #dc3545; }
+        .status-indicator.orange { background: #e67e22; }
+        .status-indicator.blue { background: #2a6a8e; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🏗️ Hamana Gold SA — Tableau de bord DG</h1>
+    <p>Michael Malka · Mise à jour : 22 juin 2026 · PDI Confidential</p>
+</div>
+
+<!-- KPI -->
+<div class="grid">
+    <div class="kpi critical"><div class="value">443 124 $</div><div class="label">Charges mensuelles totales</div><div class="sub">3,87 Md GNF/mois</div></div>
+    <div class="kpi success"><div class="value">62 982 $</div><div class="label">Économies récurrentes identifiées</div><div class="sub">~755 000 $/an</div></div>
+    <div class="kpi critical"><div class="value">10</div><div class="label">Mois d'attente — décret permis</div><div class="sub">Avis CNM favorables juil./août 2025</div></div>
+    <div class="kpi warning"><div class="value">29 / 59</div><div class="label">Contrats expirés</div><div class="sub">49% du portefeuille</div></div>
+    <div class="kpi success"><div class="value">8</div><div class="label">Économies de terrain actées</div><div class="sub">46 521 $/mois</div></div>
+    <div class="kpi critical"><div class="value">13</div><div class="label">Contrats actifs non signés</div><div class="sub">11 locations véhicules + RTPU</div></div>
+</div>
+
+<!-- Graphiques -->
+<div class="row">
+    <div class="card">
+        <h3>📊 Répartition des charges mensuelles</h3>
+        <div class="chart-container"><canvas id="chargesChart"></canvas></div>
+    </div>
+    <div class="card">
+        <h3>📈 Économies par catégorie (USD/mois)</h3>
+        <div class="chart-container"><canvas id="economiesChart"></canvas></div>
+    </div>
+</div>
+
+<!-- Économies de terrain -->
+<div class="row">
+    <div class="card full-width">
+        <h3>💡 Économies de terrain — 8 mesures actées</h3>
+        <table>
+            <tr><th>Mesure</th><th>Avant (GNF)</th><th>Après (GNF)</th><th>Économie/mois</th><th>Économie/an</th><th>Statut</th></tr>
+            <tr><td>Suppression per diem inutiles</td><td>400 000</td><td>0</td><td>240 000 000</td><td>2 880 000 000</td><td><span class="badge green">✔ Acté</span></td></tr>
+            <tr><td>Arrêts Kindia supprimés</td><td>400 000</td><td>0</td><td>12 000 000</td><td>144 000 000</td><td><span class="badge green">✔ Acté</span></td></tr>
+            <tr><td>Doublons allocation nourriture</td><td>1 500 000</td><td>0</td><td>45 000 000</td><td>540 000 000</td><td><span class="badge green">✔ Acté</span></td></tr>
+            <tr><td>Contrat MLM résilié</td><td>44 000 000</td><td>0</td><td>44 000 000</td><td>528 000 000</td><td><span class="badge green">✔ Terminé</span></td></tr>
+            <tr><td>Heures supplémentaires encadrées</td><td>18 452 168</td><td>8 314 579</td><td>10 137 589</td><td>121 651 068</td><td><span class="badge green">✔ Acté</span></td></tr>
+            <tr><td>Per diem limité aux chauffeurs</td><td>400 000</td><td>100 000</td><td>9 000 000</td><td>108 000 000</td><td><span class="badge green">✔ Acté</span></td></tr>
+            <tr><td>Fin double paiement camp Kouroussa</td><td>150 000</td><td>0</td><td>1 500 000</td><td>18 000 000</td><td><span class="badge green">✔ Acté 14/06</span></td></tr>
+            <tr><td>Fin cash déjeuners Conakry</td><td>1 500 000</td><td>0</td><td>45 000 000</td><td>540 000 000</td><td><span class="badge green">✔ Acté 09/06</span></td></tr>
+            <tr style="font-weight:700; background:#f8f9fa;"><td>TOTAL</td><td></td><td></td><td>406 637 589 GNF</td><td>4 879 651 068 GNF</td><td><span class="badge green">46 521 $/mois</span></td></tr>
+        </table>
+    </div>
+</div>
+
+<!-- Suivi des risques -->
+<div class="row">
+    <div class="card full-width">
+        <h3>⚠️ Risques critiques — Suivi</h3>
+        <table>
+            <tr><th>Risque</th><th>Niveau</th><th>Description</th><th>Statut</th><th>Prochaine action</th></tr>
+            <tr>
+                <td>Permis d'exploitation</td>
+                <td><span class="badge red">🔴 BLOCKANT</span></td>
+                <td>10 mois d'attente — 2 avis CNM favorables</td>
+                <td><span class="status-indicator red"></span>En attente</td>
+                <td>Intervention senior PDI Perth</td>
+            </tr>
+            <tr>
+                <td>Certificat environnemental</td>
+                <td><span class="badge red">🔴 CRITIQUE</span></td>
+                <td>Expiré depuis le 16/01/2026</td>
+                <td><span class="status-indicator orange"></span>En cours</td>
+                <td>Relance ministère</td>
+            </tr>
+            <tr>
+                <td>François — Communautaire</td>
+                <td><span class="badge red">🔴 CRITIQUE</span></td>
+                <td>Mauvaise gestion compensations</td>
+                <td><span class="status-indicator red"></span>À traiter</td>
+                <td><strong>Retrait IMMÉDIAT</strong></td>
+            </tr>
+            <tr>
+                <td>3 expatriés (JFR, Philippart, Franck)</td>
+                <td><span class="badge orange">🟠 ÉLEVÉ</span></td>
+                <td>Ne reportent pas au GM — autonomie excessive</td>
+                <td><span class="status-indicator orange"></span>En cours</td>
+                <td>Reporting hebdo obligatoire</td>
+            </tr>
+            <tr>
+                <td>CCMG prime ancienneté</td>
+                <td><span class="badge red">🔴 LEGAL</span></td>
+                <td>Impayée depuis 2025 — ~8 207 $/mois</td>
+                <td><span class="status-indicator orange"></span>Analyse en cours</td>
+                <td>Provisionner + plan paiement</td>
+            </tr>
+            <tr>
+                <td>Contrats non signés</td>
+                <td><span class="badge red">🔴 JURIDIQUE</span></td>
+                <td>13 contrats actifs non signés</td>
+                <td><span class="status-indicator red"></span>À faire</td>
+                <td>Régularisation ≤ 15 juillet</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- Plan d'action -->
+<div class="row">
+    <div class="card full-width">
+        <h3>✅ Plan d'action — 30 prochains jours</h3>
+        <table>
+            <tr><th>Action</th><th>Délai</th><th>Responsable</th><th>Statut</th><th>Progression</th></tr>
+            <tr>
+                <td>Retrait de François des fonctions communautaires</td>
+                <td><span class="badge red">IMMÉDIAT</span></td>
+                <td>GM / Clinton / Gwendal</td>
+                <td><span class="status-indicator red"></span>À faire</td>
+                <td><div class="progress-bar"><div class="fill red" style="width:10%"></div></div></td>
+            </tr>
+            <tr>
+                <td>Renouvellement certificat environnemental</td>
+                <td><span class="badge red">IMMÉDIAT</span></td>
+                <td>Philippart / ESG</td>
+                <td><span class="status-indicator orange"></span>En cours</td>
+                <td><div class="progress-bar"><div class="fill orange" style="width:30%"></div></div></td>
+            </tr>
+            <tr>
+                <td>Finalisation des 15 départs</td>
+                <td>≤ 31 juillet</td>
+                <td>GM / DRH / Juridique</td>
+                <td><span class="status-indicator orange"></span>En cours</td>
+                <td><div class="progress-bar"><div class="fill orange" style="width:45%"></div></div></td>
+            </tr>
+            <tr>
+                <td>Signature contrats RTPU + locations véhicules</td>
+                <td>≤ 15 juillet</td>
+                <td>Finance / Supply Chain</td>
+                <td><span class="status-indicator red"></span>À faire</td>
+                <td><div class="progress-bar"><div class="fill red" style="width:5%"></div></div></td>
+            </tr>
+            <tr>
+                <td>Plan de localisation 12-24 mois</td>
+                <td>≤ 31 juillet</td>
+                <td>GM / RH / Juridique</td>
+                <td><span class="status-indicator red"></span>À faire</td>
+                <td><div class="progress-bar"><div class="fill red" style="width:0%"></div></div></td>
+            </tr>
+            <tr>
+                <td>Paiement rétroactif CCMG — date cible</td>
+                <td>≤ 15 juillet</td>
+                <td>DRH / Finance</td>
+                <td><span class="status-indicator orange"></span>Analyse</td>
+                <td><div class="progress-bar"><div class="fill orange" style="width:20%"></div></div></td>
+            </tr>
+            <tr>
+                <td>Réunion service company (Pascal Ross / Alan)</td>
+                <td>À planifier</td>
+                <td>GM</td>
+                <td><span class="status-indicator blue"></span>À planifier</td>
+                <td><div class="progress-bar"><div class="fill blue" style="width:0%"></div></div></td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Graphique répartition des charges
+    const ctx1 = document.getElementById('chargesChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+            labels: ['Salaires HGS non-cadres (40.7%)', 'Salaires HGS cadres (22.5%)', 'Locations véhicules (21.8%)', 'Salaires KRS (9.5%)', 'Baux immobiliers (6.0%)'],
+            datasets: [{
+                data: [169623, 93700, 90764, 39820, 25216],
+                backgroundColor: ['#1a3a5c', '#2a6a8e', '#4a9bc7', '#8fc9e8', '#c5e0f0'],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'right', labels: { font: { size: 10 } } } }
+        }
+    });
+
+    // Graphique économies
+    const ctx2 = document.getElementById('economiesChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: ['Per diem', 'Arrêts Kindia', 'Doublons nourr.', 'MLM', 'Heures sup', 'Per diem chauff.', 'Camp Kouroussa', 'Déjeuners Conakry'],
+            datasets: [{
+                label: 'Économie mensuelle (GNF)',
+                data: [240000000, 12000000, 45000000, 44000000, 10137589, 9000000, 1500000, 45000000],
+                backgroundColor: ['#1a3a5c', '#2a6a8e', '#4a9bc7', '#28a745', '#e67e22', '#8fc9e8', '#ffc107', '#dc3545']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { callback: (v) => (v/1000000).toFixed(0)+'M' } } }
+        }
+    });
+</script>
+
+<div class="note">
+    <strong>Légende :</strong>
+    <span class="status-indicator green"></span> Acté / Terminé ·
+    <span class="status-indicator orange"></span> En cours ·
+    <span class="status-indicator red"></span> À faire / Critique ·
+    <span class="status-indicator blue"></span> À planifier
+</div>
+
+</body>
+</html>
